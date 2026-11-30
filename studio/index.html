@@ -3897,6 +3897,15 @@ if(EMBED){
   const post=m=>{ try{ window.parent.postMessage(m,'*'); }catch(_){} };
   new ResizeObserver(()=>post({cq:'h',h:document.getElementById('unit').getBoundingClientRect().height+4})).observe(document.getElementById('unit'));
   const _fs=setFs; setFs=function(on){ post({cq:'fs',on}); _fs(on); };
+  // a vertical swipe on anything that is not a control scrolls the app's panel, so the page never feels stuck
+  { let y0=null,x0=0,ly=0,lt=0,v=0,go=false;
+    const control=t=>{ for(let e=t;e&&e!==document.body;e=e.parentElement){ if(e.nodeType===1&&getComputedStyle(e).touchAction==='none') return true; if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)) return true; } return false; };
+    document.addEventListener('touchstart',e=>{ y0=null; if(e.touches.length!==1||S.fs||control(e.target)) return; y0=ly=e.touches[0].clientY; x0=e.touches[0].clientX; lt=performance.now(); v=0; go=false; post({cq:'hold'}); },{passive:true});
+    document.addEventListener('touchmove',e=>{ if(y0===null) return; const t=e.touches[0], dy=t.clientY-y0, dx=t.clientX-x0;
+      if(!go){ if(Math.abs(dy)<6&&Math.abs(dx)<6) return; if(Math.abs(dx)>Math.abs(dy)){ y0=null; return; } go=true; }
+      e.preventDefault(); const now=performance.now(), d=t.clientY-ly; v=v*.6+.4*d/Math.max(8,now-lt); ly=t.clientY; lt=now; post({cq:'scroll',dy:d}); },{passive:false});
+    const end=()=>{ if(go) post({cq:'fling',v}); y0=null; go=false; };
+    document.addEventListener('touchend',end,{passive:true}); document.addEventListener('touchcancel',end,{passive:true}); }
   window.dispatchEvent(new Event('cq-ready')); if(window.parent&&window.parent!==window) try{ window.parent.postMessage('cq-ready','*'); }catch(_){}
 }
 
@@ -3911,6 +3920,9 @@ html.embed #prevBtn,html.embed #nextBtn,html.embed #shufBtn,html.embed #miniNext
 html.embed .brand,html.embed #phLine,html.embed #player,html.embed #fx_rev,html.embed .g-out .render,html.embed .screw,html.embed #sumPanel,html.embed #sesBar{display:none !important}
 html.embed,html.embed body{min-height:0 !important;height:auto !important;background:transparent !important}
 html.embed .unit:not(.fs){margin:0 !important;min-height:0 !important}
+/* no frame around it: the modules sit straight on the app's panel */
+html.embed body{padding:0 !important}
+html.embed .unit:not(.fs){padding:0 !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;background:transparent !important}
 </style>
 </body>
 </html>
