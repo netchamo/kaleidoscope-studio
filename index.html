@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <title>קליידוסקופ</title>
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
 <div id="bg"></div>
@@ -114,7 +114,7 @@
     <div class="panel" data-panel="fx" hidden></div>
     <div class="panel" data-panel="text" hidden></div>
     <div class="panel" data-panel="audio" hidden></div>
-    <div class="panel" data-panel="studio" hidden></div>
+    <div class="panel" data-panel="studio" hidden><div id="studioHost" hidden></div></div>
     <div class="panel" data-panel="export" hidden></div>
   </div>
 </section>
@@ -140,6 +140,6 @@
   }
   setTimeout(function () { if (!window.__appReady) { var b = document.getElementById('errBar'); b.hidden = false; b.querySelector('span').textContent = 'האפליקציה לא נטענה עד הסוף.'; } }, 4000);
 </script>
-<script type="module" src="app.js?v=33"></script>
+<script type="module" src="app.js?v=34"></script>
 </body>
 </html>
