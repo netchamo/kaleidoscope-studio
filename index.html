@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <title>קליידוסקופ</title>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <div id="bg"></div>
@@ -53,7 +53,7 @@
 
 <section id="editor" class="screen" hidden>
   <header class="topbar">
-    <button id="backBtn" class="icon-btn" aria-label="חזרה">‹</button>
+    <button id="backBtn" class="back-btn" aria-label="חזרה לפרויקטים">‹ פרויקטים</button>
     <button id="undoBtn" class="ghost-btn" aria-label="ביטול" disabled>↶</button>
     <button id="redoBtn" class="ghost-btn" aria-label="חזרה על פעולה" disabled>↷</button>
     <input id="projName" class="proj-name" maxlength="40">
@@ -69,6 +69,11 @@
       <div id="fsBar"><button id="fsPlay" aria-label="ניגון"><svg viewBox="0 0 24 24"><path d="M8 5.6v12.8a1.1 1.1 0 0 0 1.7.92l9.6-6.4a1.1 1.1 0 0 0 0-1.84L9.7 4.68A1.1 1.1 0 0 0 8 5.6z"/></svg></button><div id="fsProg"><i></i></div><button id="fsClose" aria-label="סגירה">✕</button></div>
       <div id="pickLayer" hidden><div id="pickDot"></div><div class="pick-hint" id="pickHint"></div></div>
     </div>
+<div class="stools" id="sideTools">
+    <button id="fsBtn" class="mini-btn icon" aria-label="מסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="cmpBtn" class="mini-btn" title="לחיצה ארוכה מציגה את המקור">לפני</button>
+    <label class="mini-btn icon" for="addFiles" aria-label="הוספת קליפ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></label>
+    </div>
   </div>
 
   <div class="transport">
@@ -78,17 +83,11 @@
       <button id="playBtn" class="play" aria-label="ניגון" data-playing="0"><svg viewBox="0 0 24 24"><path d="M8 5.6v12.8a1.1 1.1 0 0 0 1.7.92l9.6-6.4a1.1 1.1 0 0 0 0-1.84L9.7 4.68A1.1 1.1 0 0 0 8 5.6z"/></svg></button>
       <button id="toEnd" class="ctl" aria-label="לסוף"><svg viewBox="0 0 24 24"><rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 5.8v12.4a1 1 0 0 0 1.5.86l8.3-6.16a1 1 0 0 0 0-1.73L6.5 4.97A1 1 0 0 0 5 5.8z"/></svg></button>
     </div>
-<div class="tools">
-    <button id="fsBtn" class="mini-btn icon" aria-label="מסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button id="cmpBtn" class="mini-btn" title="לחיצה ארוכה מציגה את המקור">לפני</button>
-    <label class="mini-btn icon" for="addFiles" aria-label="הוספת קליפ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></label>
-    </div>
+    <div class="zoomgrp"><button id="zoomOut" aria-label="הקטנה">−</button><button id="zoomFit">הכול</button><button id="zoomIn" aria-label="הגדלה">+</button></div>
     <input id="addFiles" type="file" accept="video/*" multiple hidden>
     <input id="addFilesAny" type="file" multiple hidden>
   </div>
 
-  <div class="tlbar"><span class="tl-lbl">ציר הזמן</span>
-    <div class="zoomgrp"><button id="zoomOut" aria-label="הקטנה">−</button><button id="zoomFit">הכול</button><button id="zoomIn" aria-label="הגדלה">+</button></div></div>
   <div id="timeline" dir="ltr">
     <div id="tlInner">
       <div id="tlBeats"></div>
@@ -101,16 +100,16 @@
 
   <div id="grab" aria-label="שינוי גובה"><i></i></div>
   <nav class="tabs" id="tabs">
-    <button data-tab="clip" class="on">עריכה</button>
-    <button data-tab="color">צבע</button>
-    <button data-tab="fx">אפקטים</button>
+    <button data-tab="color" class="on">צבע</button>
+    <button data-tab="clip">עריכה</button>
     <button data-tab="text">טקסט</button>
+    <button data-tab="fx">אפקטים</button>
     <button data-tab="audio">שמע</button>
     <button data-tab="export">ייצוא</button>
   </nav>
   <div id="panels">
-    <div class="panel" data-panel="clip"></div>
-    <div class="panel" data-panel="color" hidden></div>
+    <div class="panel" data-panel="clip" hidden></div>
+    <div class="panel" data-panel="color"></div>
     <div class="panel" data-panel="fx" hidden></div>
     <div class="panel" data-panel="text" hidden></div>
     <div class="panel" data-panel="audio" hidden></div>
@@ -139,6 +138,6 @@
   }
   setTimeout(function () { if (!window.__appReady) { var b = document.getElementById('errBar'); b.hidden = false; b.querySelector('span').textContent = 'האפליקציה לא נטענה עד הסוף.'; } }, 4000);
 </script>
-<script type="module" src="app.js?v=26"></script>
+<script type="module" src="app.js?v=27"></script>
 </body>
 </html>
