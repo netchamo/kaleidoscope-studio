@@ -8,11 +8,11 @@ static x264_t *h; static x264_picture_t in, out; static uint8_t *payload; static
 static void quiet(void *p, int l, const char *f, va_list a) { (void)p; (void)l; (void)f; (void)a; }
 static const char *PRESETS[] = { "superfast", "veryfast", "faster", "fast", "medium", "slow" };
 /* crf100: quality x100. maxrate/buf in kbit, 0 = free. */
-EX(enc_open) int enc_open(int w, int hh, int fps_num, int fps_den, int crf100, int maxrate, int buf, int preset, int baseline, int keyint) {
+EX(enc_open) int enc_open(int w, int hh, int fps_num, int fps_den, int crf100, int maxrate, int buf, int preset, int baseline, int keyint, int bframes, int refs) {
   x264_param_t p; if (h) { x264_encoder_close(h); h = 0; x264_picture_clean(&in); }
   if (x264_param_default_preset(&p, PRESETS[preset], "ssim") < 0) return -1;
-  p.pf_log = quiet; p.i_threads = 1; p.i_width = w; p.i_height = hh; p.i_csp = X264_CSP_I420; p.i_fps_num = fps_num; p.i_fps_den = fps_den; p.b_vfr_input = 0;
-  p.i_timebase_num = fps_den; p.i_timebase_den = fps_num; p.b_repeat_headers = 0; p.b_annexb = 0; p.b_aud = 0; p.i_keyint_max = keyint; p.b_open_gop = 0;
+  p.pf_log = quiet; p.i_threads = 1; p.i_width = w; p.i_height = hh; p.i_csp = X264_CSP_I420; p.i_fps_num = fps_num; p.i_fps_den = fps_den; p.b_vfr_input = 1;
+  p.i_timebase_num = fps_den; p.i_timebase_den = fps_num; p.b_repeat_headers = 0; p.b_annexb = 0; p.b_aud = 0; p.i_keyint_max = keyint; p.i_bframe = bframes; if (refs) p.i_frame_reference = refs; p.b_open_gop = 0; p.i_level_idc = 31;
   p.vui.i_sar_width = 1; p.vui.i_sar_height = 1; p.vui.b_fullrange = 0; p.vui.i_colorprim = 1; p.vui.i_transfer = 1; p.vui.i_colmatrix = 1;
   p.rc.i_rc_method = X264_RC_CRF; p.rc.f_rf_constant = crf100 / 100.f; p.rc.i_vbv_max_bitrate = maxrate; p.rc.i_vbv_buffer_size = buf;
   if (x264_param_apply_profile(&p, baseline ? "baseline" : "high") < 0) return -2;

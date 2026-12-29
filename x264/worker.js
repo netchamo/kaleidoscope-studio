@@ -25,7 +25,7 @@ async function put(f, w, h) {   // one picture into the encoder, 4:2:0
     mem[u + (y >> 1) * us + (x >> 1)] = 128.5 - .10064 * r - .33857 * g + .43922 * b; mem[v + (y >> 1) * vs + (x >> 1)] = 128.5 + .43922 * r - .39894 * g - .04027 * b; }
 }
 async function run(j) {
-  await load(); const t0 = performance.now(), rc = E.enc_open(j.w, j.h, j.fps, 1, Math.round(j.crf * 100), j.max || 0, (j.max || 0) * 1.5, j.preset, 0, 9999); if (rc) throw new Error('x264 ' + rc);
+  await load(); const t0 = performance.now(), rc = E.enc_open(j.w, j.h, j.fps, 1, Math.round(j.crf * 100), j.max || 0, (j.max || 0) * 1.5, j.preset, 0, j.gop, j.bf, j.refs); if (rc) throw new Error('x264 ' + rc);
   const out = [], q = []; let err = null, n = 0, bytes = 0, done = false; const times = [];
   const take = r => { if (r < 0) throw new Error('x264 frame'); if (r > 0) { bytes += r; out.push({ data: j.keep ? new Uint8Array(E.memory.buffer).slice(E.enc_data(), E.enc_data() + r) : null, i: E.enc_pts(), key: !!E.enc_key() }); } };
   const dec = new VideoDecoder({ output: f => q.push(f), error: e => { err = e; } });
