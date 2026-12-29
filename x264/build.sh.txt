@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Builds x264/x264.wasm. Needs: pip install ziglang; git clone https://github.com/mirror/x264 (built from commit c24e06c). usage: build.sh <x264 source dir>
+set -e; S=$1; D=$(cd "$(dirname "$0")" && pwd); T=$(mktemp -d)
+for n in cc ar ranlib; do printf '#!/bin/sh\nexec python3 -m ziglang %s %s "$@"\n' $n "$([ $n = cc ] && echo '-target wasm32-wasi')" > $T/$n; chmod +x $T/$n; done
+F="-O3 -msimd128 -mbulk-memory -fno-sanitize=all -D_GNU_SOURCE -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_PROCESS_CLOCKS"
+cd "$S"; CC=$T/cc AR=$T/ar RANLIB=$T/ranlib STRIP=true ./configure --host=i686-linux --disable-asm --disable-thread --disable-cli --enable-static --bit-depth=8 --chroma-format=420 --disable-interlaced --disable-opencl --extra-cflags="$F"
+sed -i 's/-m32//g; s/-fno-tree-vectorize//' config.mak; sed -i 's/#define HAVE_MALLOC_H 1/#define HAVE_MALLOC_H 0/' config.h; make -j4 libx264.a
+$T/cc -mexec-model=reactor $F -I. "$D/glue.c" libx264.a -lwasi-emulated-signal -lwasi-emulated-process-clocks -lm -Wl,--strip-all -Wl,-z,stack-size=1048576 -o "$D/../../x264/x264.wasm"
+cp COPYING "$D/../../x264/COPYING.txt"; cp "$D/glue.c" "$D/../../x264/glue.c.txt"; cp "$0" "$D/../../x264/build.sh.txt" 2>/dev/null || true

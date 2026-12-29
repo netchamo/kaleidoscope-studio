@@ -1,0 +1,37 @@
+/* Small interface around libx264 for a web worker. This file is GPL-2.0-or-later, like x264 itself. */
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include "x264.h"
+#define EX(n) __attribute__((export_name(#n)))
+static x264_t *h; static x264_picture_t in, out; static uint8_t *payload; static int hdr_size; static uint8_t hdr[1024]; static int spslen;
+static void quiet(void *p, int l, const char *f, va_list a) { (void)p; (void)l; (void)f; (void)a; }
+static const char *PRESETS[] = { "superfast", "veryfast", "faster", "fast", "medium", "slow" };
+/* crf100: quality x100. maxrate/buf in kbit, 0 = free. */
+EX(enc_open) int enc_open(int w, int hh, int fps_num, int fps_den, int crf100, int maxrate, int buf, int preset, int baseline, int keyint) {
+  x264_param_t p; if (h) { x264_encoder_close(h); h = 0; x264_picture_clean(&in); }
+  if (x264_param_default_preset(&p, PRESETS[preset], "ssim") < 0) return -1;
+  p.pf_log = quiet; p.i_threads = 1; p.i_width = w; p.i_height = hh; p.i_csp = X264_CSP_I420; p.i_fps_num = fps_num; p.i_fps_den = fps_den; p.b_vfr_input = 0;
+  p.i_timebase_num = fps_den; p.i_timebase_den = fps_num; p.b_repeat_headers = 0; p.b_annexb = 0; p.b_aud = 0; p.i_keyint_max = keyint; p.b_open_gop = 0;
+  p.vui.i_sar_width = 1; p.vui.i_sar_height = 1; p.vui.b_fullrange = 0; p.vui.i_colorprim = 1; p.vui.i_transfer = 1; p.vui.i_colmatrix = 1;
+  p.rc.i_rc_method = X264_RC_CRF; p.rc.f_rf_constant = crf100 / 100.f; p.rc.i_vbv_max_bitrate = maxrate; p.rc.i_vbv_buffer_size = buf;
+  if (x264_param_apply_profile(&p, baseline ? "baseline" : "high") < 0) return -2;
+  if (x264_picture_alloc(&in, X264_CSP_I420, w, hh) < 0) return -3;
+  h = x264_encoder_open(&p); if (!h) return -4;
+  x264_nal_t *n; int c; if (x264_encoder_headers(h, &n, &c) < 0) return -5; hdr_size = 0;
+  for (int i = 0; i < c; i++) if (n[i].i_type == NAL_SPS || n[i].i_type == NAL_PPS) { if (n[i].i_type == NAL_SPS) spslen = n[i].i_payload; memcpy(hdr + hdr_size, n[i].p_payload, n[i].i_payload); hdr_size += n[i].i_payload; }
+  return 0; }
+EX(enc_header) uint8_t *enc_header(void) { return hdr; }
+EX(enc_header_size) int enc_header_size(void) { return hdr_size; }
+EX(enc_plane) uint8_t *enc_plane(int i) { return in.img.plane[i]; }
+EX(enc_stride) int enc_stride(int i) { return in.img.i_stride[i]; }
+/* flush = 1: no new picture, drain. returns bytes, 0 = nothing yet, <0 = error */
+EX(enc_frame) int enc_frame(int pts, int flush) { x264_nal_t *n; int c; in.i_pts = pts; in.i_type = X264_TYPE_AUTO; int r = x264_encoder_encode(h, &n, &c, flush ? 0 : &in, &out);
+  if (r <= 0) return r;
+  payload = n[0].p_payload; int skip = 0; for (int i = 0; i < c && n[i].i_type == NAL_SEI; i++) skip += n[i].i_payload; payload += skip; return r - skip; }   /* the version note is dropped */
+EX(enc_data) uint8_t *enc_data(void) { return payload; }
+EX(enc_pts) int enc_pts(void) { return (int)out.i_pts; }
+EX(enc_dts) int enc_dts(void) { return (int)out.i_dts; }
+EX(enc_key) int enc_key(void) { return out.b_keyframe; }
+EX(enc_delayed) int enc_delayed(void) { return x264_encoder_delayed_frames(h); }
+EX(enc_close) void enc_close(void) { if (h) { x264_encoder_close(h); h = 0; x264_picture_clean(&in); } }
